@@ -520,6 +520,49 @@ describe('fetchOsmPolygon', () => {
 			const result = await fetchOsmPolygon(9001);
 			expect(result).toBeNull();
 		});
+
+		it('retries a 200 response whose body is not JSON, and does not cache it', async () => {
+			const mock = vi.fn().mockResolvedValue({
+				ok: true,
+				status: 200,
+				json: () => Promise.reject(new SyntaxError('JSON.parse: unexpected character'))
+			});
+			vi.stubGlobal('fetch', mock);
+
+			const result = await fetchOsmPolygon(9002);
+			expect(result).toBeNull();
+			expect(mock).toHaveBeenCalledTimes(3);
+			expect(localStorage.getItem('osm-polygon:9002')).toBeNull();
+		}, 10000);
+
+		it('uses the next attempt after a body that is not JSON', async () => {
+			const mock = vi
+				.fn()
+				.mockResolvedValueOnce({
+					ok: true,
+					status: 200,
+					json: () =>
+						Promise.reject(new SyntaxError('The string did not match the expected pattern.'))
+				})
+				.mockResolvedValue({
+					ok: true,
+					status: 200,
+					json: () => Promise.resolve(buildWayResponse(9003, SQUARE_GEOM))
+				});
+			vi.stubGlobal('fetch', mock);
+
+			const result = await fetchFeature(9003);
+			expect(result.geometry.type).toBe('Polygon');
+			expect(mock).toHaveBeenCalledTimes(2);
+		}, 10000);
+
+		it('resolves to null instead of rejecting on an unexpected response shape', async () => {
+			stubFetchSuccess(null);
+			await expect(fetchOsmPolygon(9004)).resolves.toBeNull();
+
+			stubFetchSuccess({ elements: [{ type: 'way', id: 9005, geometry: [null] }] });
+			await expect(fetchOsmPolygon(9005)).resolves.toBeNull();
+		});
 	});
 
 	// ------------------------------------------

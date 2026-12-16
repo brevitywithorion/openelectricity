@@ -1,7 +1,6 @@
-const OVERPASS_ENDPOINTS = [
-	'https://overpass-api.de/api/interpreter',
-	'https://overpass.kumi.systems/api/interpreter'
-];
+// overpass.kumi.systems was dropped as a fallback: it answers every query with
+// 200 and an HTML runtime-error page, so retries only ever hit a dead mirror.
+const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter'];
 const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days
 const STORAGE_PREFIX = 'osm-polygon:';
 const MAX_RETRIES = 2;
@@ -115,7 +114,8 @@ export function fetchOsmPolygon(osmId) {
 	const existing = inflight.get(key);
 	if (existing) return existing;
 
-	const promise = _fetchOsmPolygon(key, osmId);
+	// A footprint is optional decoration, so never hand callers a rejection.
+	const promise = _fetchOsmPolygon(key, osmId).catch(() => null);
 	inflight.set(key, promise);
 	promise.finally(() => inflight.delete(key));
 	return promise;
@@ -157,8 +157,16 @@ async function _fetchOsmPolygon(key, osmId) {
 		}
 		if (!res.ok) return null;
 
-		const data = await res.json();
-		elements = data.elements;
+		// A broken mirror can answer 200 with an HTML error page; treat a body
+		// that isn't JSON as a failed attempt so it retries and isn't cached.
+		let data;
+		try {
+			data = await res.json();
+		} catch {
+			continue;
+		}
+
+		elements = data?.elements;
 		gotResponse = true;
 		break;
 	}
