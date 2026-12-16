@@ -57,7 +57,9 @@ describe('IGNORED_ERRORS', () => {
 			'AbortError: Fetch is aborted',
 			'Error: Failed to initialize WebGL',
 			'GPUInitializationError: WebGL2 is required to display this map. We are sorry, but it seems that your browser does not support WebGL2, a technology for rendering 3D graphics on the web.',
-			'Error: Invalid call to runtime.sendMessage(). Tab not found.'
+			'Error: Invalid call to runtime.sendMessage(). Tab not found.',
+			"ReferenceError: Can't find variable: __firefox__",
+			"TypeError: undefined is not an object (evaluating 'window.__firefox__.reader')"
 		]) {
 			expect(ignored(message), message).toBe(true);
 		}

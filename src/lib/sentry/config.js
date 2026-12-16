@@ -80,7 +80,10 @@ export const IGNORED_ERRORS = [
 	// `ownScriptUrls` to drop.
 	/Invalid call to runtime\.sendMessage\(\)/,
 	// Outlook's link scanner opening pages from emails.
-	/Object Not Found Matching Id/
+	/Object Not Found Matching Id/,
+	// Firefox for iOS's own injected scripts (reader mode and others), which
+	// have no script URL for `ownScriptUrls` to drop.
+	/__firefox__/
 ];
 
 /**
